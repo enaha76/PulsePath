@@ -1,0 +1,77 @@
+version: "3.8"
+
+services:
+  nginx:
+    build: ./services/nginx
+    container_name: graph-nginx
+    ports:
+      - "5001:5000"
+    networks:
+      - graph-net
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      - auth
+      - api
+
+  auth:
+    build: ./services/auth
+    container_name: graph-auth
+    ports:
+      - "5002:5000"
+    networks:
+      - graph-net
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  api:
+    build: ./services/api
+    container_name: graph-api
+    ports:
+      - "5003:5000"
+    networks:
+      - graph-net
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      - database
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    container_name: graph-redis
+    ports:
+      - "6379:6379"
+    networks:
+      - graph-net
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  database:
+    build: ./services/database
+    container_name: graph-database
+    ports:
+      - "5005:5000"
+    networks:
+      - graph-net
+    healthcheck:
+      test: [ "CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/health')" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+networks:
+  graph-net:
+    driver: bridge
